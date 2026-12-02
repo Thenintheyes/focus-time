@@ -147,10 +147,13 @@
     <div id="controls-ui" class="ui-element absolute bottom-0 w-full p-8 flex flex-col md:flex-row justify-between items-center bg-gradient-to-t from-black via-black to-transparent gap-6 z-20">
         
         <!-- Mode Switcher -->
-        <div class="flex bg-zinc-900 rounded-full p-1 gap-1">
-            <button onclick="setMode('clock')" id="btn-clock" class="px-6 py-2 rounded-full text-sm font-medium transition-colors bg-zinc-800 text-white">Clock</button>
-            <button onclick="setMode('timer')" id="btn-timer" class="px-6 py-2 rounded-full text-sm font-medium transition-colors text-zinc-400 hover:text-white">Timer</button>
-            <button onclick="setMode('stopwatch')" id="btn-stopwatch" class="px-6 py-2 rounded-full text-sm font-medium transition-colors text-zinc-400 hover:text-white">Stopwatch</button>
+        <div class="flex items-center gap-3">
+            <div class="flex bg-zinc-900 rounded-full p-1 gap-1">
+                <button onclick="setMode('clock')" id="btn-clock" class="px-6 py-2 rounded-full text-sm font-medium transition-colors bg-zinc-800 text-white">Clock</button>
+                <button onclick="setMode('timer')" id="btn-timer" class="px-6 py-2 rounded-full text-sm font-medium transition-colors text-zinc-400 hover:text-white">Timer</button>
+                <button onclick="setMode('stopwatch')" id="btn-stopwatch" class="px-6 py-2 rounded-full text-sm font-medium transition-colors text-zinc-400 hover:text-white">Stopwatch</button>
+            </div>
+            <button id="clock-format-btn" class="px-4 py-2 rounded-full border border-zinc-700 text-zinc-300 hover:text-white hover:border-white text-sm font-medium transition" aria-label="Clock format: 24-hour. Switch to 12-hour format" aria-pressed="true" title="Switch to 12-hour format">24H</button>
         </div>
 
         <!-- Action Buttons (Reset/Play/Pause) for Timer/Stopwatch -->
@@ -196,6 +199,7 @@
             clockInterval: null,
             stopwatchInterval: null,
             isFocusMode: false,
+            is24Hour: true,
             font: 'font-inter',
             lastTimeString: '', // Track last time to optimize updates
             timeOffset: 0 // Offset between local system time and real server time
@@ -232,6 +236,21 @@
         const timeH = document.getElementById('t-h');
         const timeM = document.getElementById('t-m');
         const timeS = document.getElementById('t-s');
+        const clockFormatBtn = document.getElementById('clock-format-btn');
+        const clockFormatters = {
+            '24': new Intl.DateTimeFormat('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hourCycle: 'h23'
+            }),
+            '12': new Intl.DateTimeFormat('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hourCycle: 'h12'
+            })
+        };
         
         const msDisplay = document.getElementById('ms-display');
         const timerSetup = document.getElementById('timer-setup');
@@ -333,6 +352,7 @@
             // Action Buttons
             actionBtn.addEventListener('click', togglePlayPause);
             resetBtn.addEventListener('click', resetCurrentMode);
+            clockFormatBtn.addEventListener('click', toggleClockFormat);
             
             // Font Menu Toggle
             fontToggleBtn.addEventListener('click', (e) => {
@@ -359,6 +379,8 @@
             state.elapsedTime = 0;
             state.timerRemaining = 0;
             state.mode = mode;
+            clockFormatBtn.classList.toggle('hidden', mode !== 'clock');
+            if (mode !== 'clock') clockPeriod.classList.add('hidden');
             
             // UI Updates
             updateModeButtons(mode);
@@ -412,25 +434,34 @@
         }
 
         // --- Clock Logic ---
-        function startClock() {
-            function update() {
-                // Apply the offset to get the real time
-                const now = new Date(Date.now() + state.timeOffset);
-                
-                // Replace colons with spaces before passing to updater
-                const timeStr = now.toLocaleTimeString('en-US', { hour12: false }).replace(/:/g, ' ');
-                
-                // Sync Check: Only update the DOM if the time string has actually changed.
-                // This allows us to poll rapidly (every 50ms) without performance cost,
-                // ensuring the second flips exactly when the system clock does.
-                if (timeStr !== state.lastTimeString) {
-                    updateDisplayTime(timeStr);
-                    state.lastTimeString = timeStr;
-                }
+        function toggleClockFormat() {
+            state.is24Hour = !state.is24Hour;
+            clockFormatBtn.innerText = state.is24Hour ? '24H' : '12H';
+            clockFormatBtn.title = `Switch to ${state.is24Hour ? '12' : '24'}-hour format`;
+            clockFormatBtn.setAttribute('aria-label', `Clock format: ${state.is24Hour ? '24' : '12'}-hour. Switch to ${state.is24Hour ? '12' : '24'}-hour format`);
+            clockFormatBtn.setAttribute('aria-pressed', String(state.is24Hour));
+            updateClock();
+        }
+
+        function updateClock() {
+            const now = new Date(Date.now() + state.timeOffset);
+            const parts = clockFormatters[state.is24Hour ? '24' : '12'].formatToParts(now);
+            const hour = parts.find(part => part.type === 'hour').value;
+            const minute = parts.find(part => part.type === 'minute').value;
+            const second = parts.find(part => part.type === 'second').value;
+            const timeStr = `${hour} ${minute} ${second}`;
+
+            if (timeStr !== state.lastTimeString) {
+                updateDisplayTime(timeStr);
+                state.lastTimeString = timeStr;
             }
-            update();
+        }
+
+        function startClock() {
+            state.lastTimeString = '';
+            updateClock();
             // Update every 50ms to catch the second change immediately
-            state.clockInterval = setInterval(update, 50);
+            state.clockInterval = setInterval(updateClock, 50);
         }
 
         // --- Stopwatch Logic ---
@@ -648,4 +679,3 @@
 </body>
 
 </html>
-

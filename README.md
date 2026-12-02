@@ -9,6 +9,8 @@ A minimalist, high-precision time management tool designed for deep work session
 
 Triple Mode: Seamlessly switch between Clock, Timer, and Stopwatch.
 
+Clock Format: Switch the clock display between 24-hour and 12-hour time.
+
 Atomic Precision: Automatically syncs with internet time (worldtime.timezone.io) to correct local system clock drift and latency.
 
 Immersive Design: Deep black background with crisp white typography to reduce eye strain.
