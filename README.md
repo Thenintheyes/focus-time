@@ -9,7 +9,7 @@ A minimalist, high-precision time management tool designed for deep work session
 
 Triple Mode: Seamlessly switch between Clock, Timer, and Stopwatch.
 
-Atomic Precision: Automatically syncs with internet time (worldtimeapi.org) to correct local system clock drift and latency.
+Atomic Precision: Automatically syncs with internet time (worldtime.timezone.io) to correct local system clock drift and latency.
 
 Immersive Design: Deep black background with crisp white typography to reduce eye strain.
 
@@ -48,7 +48,7 @@ Google Fonts (Typography)
 
 FontAwesome (Icons)
 
-WorldTimeAPI (Time Synchronization)
+Timezone.io WorldTimeAPI-compatible endpoint (Time Synchronization)
 
 ⚠️ Copyright & License
 -------------------------

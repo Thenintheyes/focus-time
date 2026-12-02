@@ -265,13 +265,15 @@
             try {
                 // Indicate syncing
                 const toast = document.getElementById('toast');
-                const originalText = toast.innerText;
                 toast.innerText = "Syncing with Atomic Clock...";
                 toast.style.opacity = '1';
 
                 const requestStart = Date.now();
-                // Request time from a reliable API
-                const response = await fetch('https://worldtimeapi.org/api/ip');
+                const response = await fetch('https://worldtime.timezone.io/api/ip');
+                if (!response.ok) {
+                    throw new Error(`Time service returned HTTP ${response.status}`);
+                }
+
                 const data = await response.json();
                 const requestEnd = Date.now();
                 
@@ -283,6 +285,9 @@
                 
                 const latency = requestEnd - requestStart;
                 const serverTime = new Date(data.datetime).getTime();
+                if (!Number.isFinite(serverTime)) {
+                    throw new Error("Time service returned an invalid timestamp");
+                }
                 
                 // Current Real Time = Server Generated Time + One-Way Latency
                 const estimatedRealTime = serverTime + (latency / 2);
